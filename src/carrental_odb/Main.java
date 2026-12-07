@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * Entry point / demo for the IS421 Car Rental ObjectDB project.
  *
- * The demo clears the database, inserts sample data (3 branches, 6 cars,
+ * The demo clears the database, inserts sample data (3 branches, 8 cars,
  * 3 customers, 4 rentals), then exercises every CRUD operation and every
  * required JPQL query type, printing clear results to the console.
  */
@@ -44,8 +44,19 @@ public class Main {
             Car sunny = addCar(marina, "Nissan", "Sunny", "NSR-55", 2018, 40.0, true);
             Car elantra = addCar(marina, "Hyundai", "Elantra", "HYD-77", 2020, 60.0, true);
 
-            Customer ali = dao.addCustomer(new Customer("Ali Hassan", "ali@example.com", "011-1111-1111", "LIC-1001"));
-            Customer sara = dao.addCustomer(new Customer("Sara Adel", "sara@example.com", "012-2222-2222", "LIC-1002"));
+            Truck truck = new Truck("Ford", "F-150", "TRK-100", 2021, 95.0, true, 1200.0);
+            truck.setBranch(airport);
+            dao.addTruck(truck);
+
+            LuxuryCar luxury = new LuxuryCar("Mercedes", "S-Class", "LUX-001", 2023, 200.0,
+                    true, true);
+            luxury.setBranch(marina);
+            dao.addLuxuryCar(luxury);
+
+            Customer ali = dao.addCustomer(new Customer("Ali Hassan", "ali@example.com",
+                    "011-1111-1111", "LIC-1001", new Address("12 Nile St", "Downtown", "11511")));
+            Customer sara = dao.addCustomer(new Customer("Sara Adel", "sara@example.com",
+                    "012-2222-2222", "LIC-1002", new Address("5 Palm Ave", "Maadi", "11431")));
             Customer omar = dao.addCustomer(new Customer("Omar Nabil", "omar@example.com", "013-3333-3333", "LIC-1003"));
 
             Rental r1 = addRental(ali, tesla, daysFromNow(0), daysFromNow(2));
@@ -141,6 +152,39 @@ public class Main {
 
             section("14. Relationship WHERE - rentals of " + downtown.getName());
             show("Rentals", queries.findRentalsByBranch(downtown.getId()));
+
+            section("15. Business rules");
+            Car duplicatePlate = new Car("Toyota", "Corolla", " abc-123 ", 2020, 50.0, true);
+            duplicatePlate.setBranch(downtown);
+            dao.addCar(duplicatePlate);
+            System.out.println("duplicate plate rejected -> " + dao.getLastError());
+
+            Rental badDates = new Rental(daysFromNow(3), daysFromNow(1), null);
+            badDates.setCustomer(ali);
+            badDates.setCar(sunny);
+            dao.addRental(badDates);
+            System.out.println("end before start rejected -> " + dao.getLastError());
+
+            Rental overlap = new Rental(daysFromNow(1), daysFromNow(3), null);
+            overlap.setCustomer(omar);
+            overlap.setCar(tesla);
+            dao.addRental(overlap);
+            System.out.println("overlapping rental rejected -> " + dao.getLastError());
+
+            Car negativePrice = new Car("Test", "Negative", "NEG-001", 2020, -5.0, true);
+            negativePrice.setBranch(marina);
+            dao.addCar(negativePrice);
+            System.out.println("negative price rejected -> " + dao.getLastError());
+
+            dao.deleteCar(tesla.getId());
+            System.out.println("car delete with rentals rejected -> " + dao.getLastError());
+
+            dao.deleteBranch(downtown.getId());
+            System.out.println("branch delete with cars rejected -> " + dao.getLastError());
+
+            show("Trucks", queries.findAllTrucks());
+            show("Cars by TYPE Truck", queries.findCarsByType("Truck"));
+            show("Customers in Downtown", queries.findCustomersByArea("Downtown"));
 
             System.out.println("\n==================================================");
             System.out.println(" DEMO COMPLETED SUCCESSFULLY");

@@ -215,4 +215,50 @@ public class CarRentalQueries {
             em.close();
         }
     }
+
+    public List<Truck> findAllTrucks() {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery("SELECT t FROM Truck t ORDER BY t.plateNumber", Truck.class)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Car> findCarsByType(String typeName) {
+        String type = typeName == null ? "" : typeName.trim().toLowerCase(java.util.Locale.ROOT);
+        String entity;
+        if ("car".equals(type)) {
+            entity = "Car";
+        } else if ("truck".equals(type)) {
+            entity = "Truck";
+        } else if ("luxurycar".equals(type) || "luxury".equals(type)) {
+            entity = "LuxuryCar";
+        } else {
+            throw new IllegalArgumentException("Unsupported car type: " + typeName);
+        }
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery(
+                    "SELECT c FROM Car c WHERE TYPE(c) = " + entity + " ORDER BY c.plateNumber",
+                    Car.class)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Customer> findCustomersByArea(String area) {
+        EntityManager em = emf.createEntityManager();
+        try {
+            return em.createQuery(
+                    "SELECT c FROM Customer c WHERE c.address.area = :area ORDER BY c.name",
+                    Customer.class)
+                    .setParameter("area", area)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
 }

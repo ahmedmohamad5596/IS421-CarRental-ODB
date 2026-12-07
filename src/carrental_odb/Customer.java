@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.persistence.CascadeType;
+import javax.persistence.Embedded;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.Id;
@@ -24,6 +25,9 @@ public class Customer {
     private String phone;
     private String licenseNumber;
 
+    @Embedded
+    private Address address;
+
     @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Rental> rentals = new ArrayList<>();
 
@@ -35,6 +39,12 @@ public class Customer {
         this.email = email;
         this.phone = phone;
         this.licenseNumber = licenseNumber;
+    }
+
+    public Customer(String name, String email, String phone, String licenseNumber,
+                    Address address) {
+        this(name, email, phone, licenseNumber);
+        this.address = address;
     }
 
     public void addRental(Rental rental) {
@@ -87,6 +97,14 @@ public class Customer {
         this.licenseNumber = licenseNumber;
     }
 
+    public Address getAddress() {
+        return address;
+    }
+
+    public void setAddress(Address address) {
+        this.address = address;
+    }
+
     public List<Rental> getRentals() {
         return rentals;
     }
@@ -98,6 +116,6 @@ public class Customer {
     @Override
     public String toString() {
         return "Customer[id=" + id + ", name=" + name + ", email=" + email
-                + ", phone=" + phone + ", license=" + licenseNumber + "]";
+                + ", phone=" + phone + ", license=" + licenseNumber + ", address=" + address + "]";
     }
 }

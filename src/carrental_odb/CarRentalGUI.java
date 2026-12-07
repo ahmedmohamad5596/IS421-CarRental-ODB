@@ -69,6 +69,10 @@ public final class CarRentalGUI extends JFrame {
     private JTextField carPrice;
     private JCheckBox carAvailable;
     private JComboBox<Branch> carBranchCombo;
+    private JComboBox<String> carTypeCombo;
+    private JLabel carExtraLabel;
+    private JTextField carExtraField;
+    private JPanel carExtraPanel;
 
     private DefaultTableModel customerModel;
     private JTable customerTable;
@@ -76,6 +80,9 @@ public final class CarRentalGUI extends JFrame {
     private JTextField customerEmail;
     private JTextField customerPhone;
     private JTextField customerLicense;
+    private JTextField customerStreet;
+    private JTextField customerArea;
+    private JTextField customerPostal;
 
     private DefaultTableModel rentalModel;
     private JTable rentalTable;
@@ -187,7 +194,7 @@ public final class CarRentalGUI extends JFrame {
         Branch saved = dao.addBranch(new Branch(branchName.getText().trim(),
                 branchCity.getText().trim(), textOrNull(branchPhone)));
         if (saved == null) {
-            error("Add failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -207,7 +214,7 @@ public final class CarRentalGUI extends JFrame {
         patch.setCity(textOrNull(branchCity));
         patch.setPhone(textOrNull(branchPhone));
         if (!dao.updateBranch(id, patch)) {
-            error("Update failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -220,14 +227,14 @@ public final class CarRentalGUI extends JFrame {
             return;
         }
         Branch b = branchRows.get(row);
-        if (!confirm("Delete branch \"" + b.getName() + "\" and its cars?")) {
+        if (!confirm("Delete branch \"" + b.getName() + "\"?")) {
             return;
         }
         if (dao.deleteBranch(b.getId())) {
             refreshAll();
             clearBranchForm();
         } else {
-            error("Delete failed. See console for details.");
+            daoError();
         }
     }
 
@@ -244,8 +251,8 @@ public final class CarRentalGUI extends JFrame {
 
     private JPanel buildCarTab() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
-        carModel = readOnlyModel(new Object[] { "ID", "Brand", "Model", "Plate", "Year", "Price",
-                "Available", "Branch" });
+        carModel = readOnlyModel(new Object[] { "ID", "Type", "Brand", "Model", "Plate", "Year",
+                "Price", "Available", "Branch" });
         carTable = new JTable(carModel);
         carTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         carTable.getSelectionModel().addListSelectionListener(e -> {
@@ -274,6 +281,13 @@ public final class CarRentalGUI extends JFrame {
                 return this;
             }
         });
+        carTypeCombo = new JComboBox<>(new String[] { "Car", "Truck", "LuxuryCar" });
+        carExtraLabel = new JLabel("Extra");
+        carExtraField = new JTextField(10);
+        carExtraPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        carExtraPanel.add(carExtraLabel);
+        carExtraPanel.add(carExtraField);
+        carTypeCombo.addActionListener(e -> updateCarExtraField());
 
         JPanel form = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -285,10 +299,20 @@ public final class CarRentalGUI extends JFrame {
         addField(form, c, 1, 0, "Year", carYear);
         addField(form, c, 1, 2, "Daily price", carPrice);
         addField(form, c, 1, 4, "Branch", carBranchCombo);
+        addField(form, c, 1, 6, "Type", carTypeCombo);
         c.gridx = 6;
         c.gridy = 0;
         c.gridwidth = 2;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 0;
         form.add(carAvailable, c);
+        c.gridx = 0;
+        c.gridy = 2;
+        c.gridwidth = 8;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        form.add(carExtraPanel, c);
+        updateCarExtraField();
 
         panel.add(form, BorderLayout.NORTH);
         panel.add(new JScrollPane(carTable), BorderLayout.CENTER);
@@ -300,15 +324,28 @@ public final class CarRentalGUI extends JFrame {
         return panel;
     }
 
+    private void updateCarExtraField() {
+        String type = (String) carTypeCombo.getSelectedItem();
+        if ("Truck".equals(type)) {
+            carExtraLabel.setText("Load capacity (kg)");
+        } else if ("LuxuryCar".equals(type)) {
+            carExtraLabel.setText("Chauffeur (true/false)");
+        }
+        carExtraField.setText("");
+        carExtraPanel.setVisible(!"Car".equals(type));
+        carExtraPanel.revalidate();
+        carExtraPanel.repaint();
+    }
+
     private void refreshCars() {
         carRows.clear();
         carRows.addAll(dao.listAllCars());
         carModel.setRowCount(0);
         for (Car car : carRows) {
             Branch b = car.getBranch();
-            carModel.addRow(new Object[] { car.getId(), car.getBrand(), car.getModel(),
-                    car.getPlateNumber(), car.getManufactureYear(), car.getDailyPrice(),
-                    car.getAvailable(), b == null ? "-" : b.getName() });
+            carModel.addRow(new Object[] { car.getId(), carType(car), car.getBrand(),
+                    car.getModel(), car.getPlateNumber(), car.getManufactureYear(),
+                    car.getDailyPrice(), car.getAvailable(), b == null ? "-" : b.getName() });
         }
     }
 
@@ -333,6 +370,20 @@ public final class CarRentalGUI extends JFrame {
         carYear.setText(car.getManufactureYear() == null ? "" : car.getManufactureYear().toString());
         carPrice.setText(car.getDailyPrice() == null ? "" : car.getDailyPrice().toString());
         carAvailable.setSelected(Boolean.TRUE.equals(car.getAvailable()));
+        if (car instanceof Truck) {
+            carTypeCombo.setSelectedItem("Truck");
+            updateCarExtraField();
+            carExtraField.setText(((Truck) car).getLoadCapacityKg() == null ? ""
+                    : ((Truck) car).getLoadCapacityKg().toString());
+        } else if (car instanceof LuxuryCar) {
+            carTypeCombo.setSelectedItem("LuxuryCar");
+            updateCarExtraField();
+            carExtraField.setText(((LuxuryCar) car).getChauffeurAvailable() == null ? ""
+                    : ((LuxuryCar) car).getChauffeurAvailable().toString());
+        } else {
+            carTypeCombo.setSelectedItem("Car");
+            updateCarExtraField();
+        }
         selectBranchInCombo(car.getBranch() == null ? null : car.getBranch().getId());
     }
 
@@ -356,11 +407,34 @@ public final class CarRentalGUI extends JFrame {
             error("Year must be an integer and price must be a number.");
             return;
         }
-        Car car = new Car(carBrand.getText().trim(), carModelField.getText().trim(),
-                carPlate.getText().trim(), year, price, carAvailable.isSelected());
+        Car car;
+        String type = (String) carTypeCombo.getSelectedItem();
+        try {
+            if ("Truck".equals(type)) {
+                Double load = isBlank(carExtraField.getText()) ? null
+                        : Double.valueOf(carExtraField.getText().trim());
+                car = new Truck(carBrand.getText().trim(), carModelField.getText().trim(),
+                        carPlate.getText().trim(), year, price, carAvailable.isSelected(), load);
+            } else if ("LuxuryCar".equals(type)) {
+                Boolean chauffeur = parseBooleanField(carExtraField.getText(),
+                        "Chauffeur available");
+                car = new LuxuryCar(carBrand.getText().trim(), carModelField.getText().trim(),
+                        carPlate.getText().trim(), year, price, carAvailable.isSelected(),
+                        chauffeur);
+            } else {
+                car = new Car(carBrand.getText().trim(), carModelField.getText().trim(),
+                        carPlate.getText().trim(), year, price, carAvailable.isSelected());
+            }
+        } catch (NumberFormatException ex) {
+            error("Load capacity must be a number.");
+            return;
+        } catch (IllegalArgumentException ex) {
+            error(ex.getMessage());
+            return;
+        }
         car.setBranch(branch);
         if (dao.addCar(car) == null) {
-            error("Add failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -374,7 +448,34 @@ public final class CarRentalGUI extends JFrame {
             return;
         }
         Long id = (Long) carModel.getValueAt(row, 0);
-        Car patch = new Car();
+        Car existing = carRows.get(row);
+        String selectedType = (String) carTypeCombo.getSelectedItem();
+        if (!carType(existing).equals(selectedType)) {
+            error("Car type cannot be changed after creation.");
+            return;
+        }
+        Car patch;
+        try {
+            if (existing instanceof Truck) {
+                Truck truckPatch = new Truck();
+                truckPatch.setLoadCapacityKg(isBlank(carExtraField.getText()) ? null
+                        : Double.valueOf(carExtraField.getText().trim()));
+                patch = truckPatch;
+            } else if (existing instanceof LuxuryCar) {
+                LuxuryCar luxuryPatch = new LuxuryCar();
+                luxuryPatch.setChauffeurAvailable(parseBooleanField(carExtraField.getText(),
+                        "Chauffeur available"));
+                patch = luxuryPatch;
+            } else {
+                patch = new Car();
+            }
+        } catch (NumberFormatException ex) {
+            error("Load capacity must be a number.");
+            return;
+        } catch (IllegalArgumentException ex) {
+            error(ex.getMessage());
+            return;
+        }
         patch.setId(id);
         patch.setBrand(textOrNull(carBrand));
         patch.setModel(textOrNull(carModelField));
@@ -396,7 +497,7 @@ public final class CarRentalGUI extends JFrame {
             patch.setBranch(branch);
         }
         if (!dao.updateCar(id, patch)) {
-            error("Update failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -409,14 +510,14 @@ public final class CarRentalGUI extends JFrame {
             return;
         }
         Car car = carRows.get(row);
-        if (!confirm("Delete car " + car.getPlateNumber() + " and its rentals?")) {
+        if (!confirm("Delete car " + car.getPlateNumber() + "?")) {
             return;
         }
         if (dao.deleteCar(car.getId())) {
             refreshAll();
             clearCarForm();
         } else {
-            error("Delete failed. See console for details.");
+            daoError();
         }
     }
 
@@ -427,6 +528,9 @@ public final class CarRentalGUI extends JFrame {
         carYear.setText("");
         carPrice.setText("");
         carAvailable.setSelected(true);
+        carTypeCombo.setSelectedItem("Car");
+        carExtraField.setText("");
+        updateCarExtraField();
         carTable.clearSelection();
     }
 
@@ -437,7 +541,7 @@ public final class CarRentalGUI extends JFrame {
     private JPanel buildCustomerTab() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         customerModel = readOnlyModel(new Object[] { "ID", "Name", "Email", "Phone", "License",
-                "Rentals" });
+                "Area", "Rentals" });
         customerTable = new JTable(customerModel);
         customerTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         customerTable.getSelectionModel().addListSelectionListener(e -> {
@@ -450,9 +554,14 @@ public final class CarRentalGUI extends JFrame {
         customerEmail = new JTextField(18);
         customerPhone = new JTextField(18);
         customerLicense = new JTextField(18);
+        customerStreet = new JTextField(18);
+        customerArea = new JTextField(18);
+        customerPostal = new JTextField(18);
 
-        panel.add(formPanel(new String[] { "Name", "Email", "Phone", "License" },
-                new JComponent[] { customerName, customerEmail, customerPhone, customerLicense }),
+        panel.add(formPanel(new String[] { "Name", "Email", "Phone", "License", "Street", "Area",
+                "Postal code" },
+                new JComponent[] { customerName, customerEmail, customerPhone, customerLicense,
+                        customerStreet, customerArea, customerPostal }),
                 BorderLayout.NORTH);
         panel.add(new JScrollPane(customerTable), BorderLayout.CENTER);
         panel.add(buttonBar(
@@ -469,7 +578,10 @@ public final class CarRentalGUI extends JFrame {
         customerModel.setRowCount(0);
         for (Customer c : customerRows) {
             customerModel.addRow(new Object[] { c.getId(), c.getName(), c.getEmail(), c.getPhone(),
-                    c.getLicenseNumber(), c.getRentals().size() });
+                    c.getLicenseNumber(),
+                    c.getAddress() == null || c.getAddress().getArea() == null ? "-"
+                            : c.getAddress().getArea(),
+                    c.getRentals().size() });
         }
     }
 
@@ -483,6 +595,10 @@ public final class CarRentalGUI extends JFrame {
         customerEmail.setText(c.getEmail());
         customerPhone.setText(c.getPhone());
         customerLicense.setText(c.getLicenseNumber());
+        Address address = c.getAddress();
+        customerStreet.setText(address == null ? "" : nullToEmpty(address.getStreet()));
+        customerArea.setText(address == null ? "" : nullToEmpty(address.getArea()));
+        customerPostal.setText(address == null ? "" : nullToEmpty(address.getPostalCode()));
     }
 
     private void addCustomer() {
@@ -491,9 +607,10 @@ public final class CarRentalGUI extends JFrame {
             return;
         }
         Customer saved = dao.addCustomer(new Customer(customerName.getText().trim(),
-                textOrNull(customerEmail), textOrNull(customerPhone), textOrNull(customerLicense)));
+                textOrNull(customerEmail), textOrNull(customerPhone), textOrNull(customerLicense),
+                addressFromFields()));
         if (saved == null) {
-            error("Add failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -513,8 +630,9 @@ public final class CarRentalGUI extends JFrame {
         patch.setEmail(textOrNull(customerEmail));
         patch.setPhone(textOrNull(customerPhone));
         patch.setLicenseNumber(textOrNull(customerLicense));
+        patch.setAddress(addressFromFields());
         if (!dao.updateCustomer(id, patch)) {
-            error("Update failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -527,14 +645,14 @@ public final class CarRentalGUI extends JFrame {
             return;
         }
         Customer c = customerRows.get(row);
-        if (!confirm("Delete customer \"" + c.getName() + "\" and their rentals?")) {
+        if (!confirm("Delete customer \"" + c.getName() + "\"?")) {
             return;
         }
         if (dao.deleteCustomer(c.getId())) {
             refreshAll();
             clearCustomerForm();
         } else {
-            error("Delete failed. See console for details.");
+            daoError();
         }
     }
 
@@ -543,6 +661,9 @@ public final class CarRentalGUI extends JFrame {
         customerEmail.setText("");
         customerPhone.setText("");
         customerLicense.setText("");
+        customerStreet.setText("");
+        customerArea.setText("");
+        customerPostal.setText("");
         customerTable.clearSelection();
     }
 
@@ -692,7 +813,7 @@ public final class CarRentalGUI extends JFrame {
         rental.setCustomer(customer);
         rental.setCar(car);
         if (dao.addRental(rental) == null) {
-            error("Add failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -736,7 +857,7 @@ public final class CarRentalGUI extends JFrame {
             patch.setCar(car);
         }
         if (!dao.updateRental(id, patch)) {
-            error("Update failed. See console for details.");
+            daoError();
             return;
         }
         refreshAll();
@@ -756,7 +877,7 @@ public final class CarRentalGUI extends JFrame {
             refreshAll();
             clearRentalForm();
         } else {
-            error("Delete failed. See console for details.");
+            daoError();
         }
     }
 
@@ -877,6 +998,49 @@ public final class CarRentalGUI extends JFrame {
     // ==================================================================
     // Shared helpers
     // ==================================================================
+
+    private String carType(Car car) {
+        if (car instanceof Truck) {
+            return "Truck";
+        }
+        if (car instanceof LuxuryCar) {
+            return "LuxuryCar";
+        }
+        return "Car";
+    }
+
+    private Boolean parseBooleanField(String text, String label) {
+        if (isBlank(text)) {
+            return null;
+        }
+        String value = text.trim();
+        if ("true".equalsIgnoreCase(value)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(value)) {
+            return Boolean.FALSE;
+        }
+        throw new IllegalArgumentException(label + " must be true or false.");
+    }
+
+    private Address addressFromFields() {
+        String street = textOrNull(customerStreet);
+        String area = textOrNull(customerArea);
+        String postal = textOrNull(customerPostal);
+        if (street == null && area == null && postal == null) {
+            return null;
+        }
+        return new Address(street, area, postal);
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private void daoError() {
+        String message = dao.getLastError();
+        error(message == null ? "Operation failed." : message);
+    }
 
     private void refreshAll() {
         refreshBranches();
