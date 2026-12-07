@@ -1,0 +1,30 @@
+# Build output
+bin/
+out/
+build/
+*.class
+
+# Eclipse / IDE metadata
+.metadata/
+.settings/
+.project
+.classpath
+.factorypath
+.idea/
+*.iml
+.vscode/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ObjectDB runtime output
+log/
+*.odb$
+
+# NOTE: intentionally NOT ignored (must stay in the repo):
+#   lib/objectdb.jar
+#   lib/javax.persistence-api-2.2.jar
+#   *.odb
