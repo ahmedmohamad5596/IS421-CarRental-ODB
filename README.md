@@ -34,6 +34,14 @@ Two entry points are provided:
 - `carrental_odb.CarRentalGUI` — Swing front end with five tabs: **Branches**, **Cars**,
   **Customers**, **Rentals**, and **Search / Queries**.
 
+## Repository QR
+
+Scan to open the GitHub repository:
+
+![QR code for the repository](docs/qr_github.png)
+
+<https://github.com/ahmedmohamad5596/IS421-CarRental-ODB>
+
 ## Features
 
 - Four persistent entities: `Branch`, `Car`, `Customer`, `Rental`.
@@ -92,7 +100,9 @@ IS421-CarRental-ODB/
 ├── lib/
 │   ├── objectdb.jar                     # ObjectDB 2.9.6 (JPA provider)
 │   └── javax.persistence-api-2.2.jar    # JPA 2.2 API (javax.persistence)
-├── docs/screenshots/           # GUI screenshots used in this README
+├── docs/
+│   ├── qr_github.png           # QR code for the repository URL
+│   └── screenshots/            # GUI screenshots used in this README
 ├── bin/                        # Compiled classes (generated, not committed)
 ├── carrental.odb               # ObjectDB database file (generated at run time)
 └── README.md
